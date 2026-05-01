@@ -1,9 +1,5 @@
 import DateTimeViewer from "@/components/DateTimeViewer";
 
-if (!process.env.NEXT_PUBLIC_API_BASE_URL && process.env.NODE_ENV === "production") {
-  throw new Error("NEXT_PUBLIC_API_BASE_URL must be set in production");
-}
-
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000";
 
