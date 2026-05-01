@@ -34,9 +34,9 @@ type Props = {
 };
 
 export default function DateTimeViewer({ apiBaseUrl }: Props) {
-  const [tz, setTz] = useState("America/Sao_Paulo");
+  const [timezone, setTimezone] = useState("America/Sao_Paulo");
   const [locale, setLocale] = useState("pt-BR");
-  const [auto, setAuto] = useState(true);
+  const [autoRefresh, setAutoRefresh] = useState(true);
   const [data, setData] = useState<DateTimePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -51,10 +51,12 @@ export default function DateTimeViewer({ apiBaseUrl }: Props) {
     setLoading(true);
     try {
       const url = new URL("/api/datetime", apiBaseUrl);
-      url.searchParams.set("tz", tz);
+      url.searchParams.set("tz", timezone);
       url.searchParams.set("locale", locale);
 
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
       const res = await fetch(url.toString(), { signal: controller.signal });
+      clearTimeout(timeoutId);
       const body = (await res.json()) as DateTimePayload | ApiError;
 
       if (!res.ok) {
@@ -68,19 +70,21 @@ export default function DateTimeViewer({ apiBaseUrl }: Props) {
       if ((err as Error).name === "AbortError") return;
       setError((err as Error).message);
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) setLoading(false);
     }
-  }, [apiBaseUrl, tz, locale]);
+  }, [apiBaseUrl, timezone, locale]);
 
   useEffect(() => {
     fetchDateTime();
   }, [fetchDateTime]);
 
   useEffect(() => {
-    if (!auto) return;
-    const id = setInterval(fetchDateTime, 1000);
+    if (!autoRefresh) return;
+    const id = setInterval(() => {
+      if (!loading) fetchDateTime();
+    }, 1000);
     return () => clearInterval(id);
-  }, [auto, fetchDateTime]);
+  }, [autoRefresh, fetchDateTime, loading]);
 
   return (
     <section className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-sm p-6 sm:p-8">
@@ -123,8 +127,8 @@ export default function DateTimeViewer({ apiBaseUrl }: Props) {
             Timezone
           </span>
           <select
-            value={tz}
-            onChange={(e) => setTz(e.target.value)}
+            value={timezone}
+            onChange={(e) => setTimezone(e.target.value)}
             className="rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2 py-1.5"
           >
             {TIMEZONES.map((z) => (
@@ -155,17 +159,17 @@ export default function DateTimeViewer({ apiBaseUrl }: Props) {
         <button
           type="button"
           onClick={fetchDateTime}
-          disabled={loading}
+          disabled={!autoRefresh && loading}
           className="rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-black px-4 py-2 text-sm font-medium hover:opacity-90 disabled:opacity-50"
         >
-          {loading ? "Atualizando…" : "Atualizar"}
+          {!autoRefresh && loading ? "Atualizando…" : "Atualizar"}
         </button>
 
         <label className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
           <input
             type="checkbox"
-            checked={auto}
-            onChange={(e) => setAuto(e.target.checked)}
+            checked={autoRefresh}
+            onChange={(e) => setAutoRefresh(e.target.checked)}
           />
           Atualizar a cada 1s
         </label>
