@@ -23,7 +23,6 @@ const TIMEZONES = [
   "UTC",
   "America/New_York",
   "Europe/London",
-  "Europe/Lisbon",
   "Asia/Tokyo",
 ];
 
